@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="de-CH">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:; img-src blob: data:; base-uri 'none'; form-action 'none'">
+<title>CamCheck · USB und Kamera</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c1115;color:#f5f7f7;font:16px/1.5 system-ui,sans-serif;--mint:#73f2c0;--line:#2d393f;--dim:#a9bac2}
+main{width:min(1020px,92%);margin:auto;padding:26px 0}header,nav,.row,.brand,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer{justify-content:space-between}.brand{font-size:21px;font-weight:750;letter-spacing:-.7px}
+svg{color:var(--mint)}small,.eyebrow,footer,.status{font:600 12px/1.6 ui-monospace,Consolas,monospace;letter-spacing:1px;color:var(--dim)}
+.eyebrow,.status,b{color:var(--mint)}nav{margin:25px 0 30px;gap:24px;border-bottom:1px solid var(--line)}
+button,select,textarea{border:1px solid #41535a;background:#202b32;border-radius:10px;padding:12px 16px;color:inherit;font:inherit;max-width:100%}
+button{font-weight:650;cursor:pointer}button:enabled:hover{filter:brightness(1.14)}:focus-visible{outline:3px solid #8dcaff;outline-offset:3px}
+button:disabled{opacity:.42;cursor:default}nav button{background:none;border:none;padding:11px 0;border-radius:0;color:var(--dim);border-bottom:3px solid transparent}
+nav [aria-pressed=true]{color:var(--mint);border-color:currentColor}.primary{background:var(--mint);color:#09251d;border-color:transparent}
+h1,h2,p{margin:0}h1{font-size:clamp(30px,4.5vw,50px);line-height:1.15;letter-spacing:-.048em;margin:6px 0 13px}
+p{color:var(--dim);max-width:68ch}h2{font-size:19px;letter-spacing:-.5px;margin-bottom:9px}
+.cols{display:grid;grid-template-columns:1.16fr 1fr;gap:18px;margin:25px 0 16px}
+article{min-width:0;border:1px solid var(--line);background:#141d23;border-radius:18px;padding:clamp(17px,3vw,30px)}
+ol{list-style:none;counter-reset:step;padding:0;margin:0 0 21px}li{position:relative;padding-left:42px;margin:18px 0;color:#d5e0e4}
+li:before{counter-increment:step;content:counter(step);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#213c38;color:var(--mint);font-weight:700;font-size:14px}
+details{margin-top:16px}summary{cursor:pointer;color:var(--dim);font-size:14px}textarea{width:100%;background:#090f13;font:13px/1.5 monospace;margin-top:10px;resize:vertical}
+.choices{display:grid;gap:8px;margin:17px 0}.choices button{text-align:left;font-size:15px;padding:10px 13px}
+.choices [aria-pressed=true]{border-color:var(--mint);background:#18342f;color:var(--mint)}
+#help{font-size:15px}footer{border-top:1px solid var(--line);margin-top:26px;padding:17px 0;font-weight:400;letter-spacing:0}
+.stage{position:relative;margin:24px 0 16px;background:radial-gradient(ellipse,#1a2c33,transparent 68%),repeating-linear-gradient(0deg,#24323b55 0 1px,transparent 1px 32px),repeating-linear-gradient(90deg,#24323b55 0 1px,transparent 1px 32px),#080f13;border-radius:16px;overflow:hidden;display:grid;place-items:center;height:clamp(235px,47vh,530px);border:1px solid var(--line)}
+video{position:absolute;width:100%;height:100%;object-fit:contain}.stage:fullscreen{height:100%;border:none}.stage:fullscreen video{background:black}
+#idle{z-index:1;text-align:center;color:var(--dim)}#idle svg{display:block;margin:0 auto 14px}.status{position:absolute;top:13px;left:13px;background:#0a1014dc;padding:5px 11px;border-radius:7px}
+select{flex:1;min-width:0;width:100%;text-overflow:ellipsis}
+#notice{margin:14px 0;min-height:26px;color:#c6d4da}#clip{color:var(--mint)}#rec.active{color:#ff9292;border-color:currentColor}
+[hidden]{display:none!important}@media(max-width:740px){.cols{grid-template-columns:1fr}nav{gap:18px}select{flex-basis:100%}.row{gap:8px}button{font-size:14px;padding:12px}header small{font-size:10px}}
+</style>
+<main>
+<header><div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.6"><rect x="3" y="6" width="30" height="24" rx="7"/><circle cx="18" cy="18" r="7"/><path d="M26 11h3"/></svg>CamCheck</div><small>OFFLINE · WINDOWS</small></header>
+<nav aria-label="Bereiche"><button id="usbTab" aria-pressed="true">01 &nbsp; USB-Test</button><button id="camTab" aria-pressed="false">02 &nbsp; Livebild</button></nav>
+<section id="usb">
+<div class="eyebrow">GERÄTEERKENNUNG</div>
+<h1>Erkennt Windows deine Kamera?</h1>
+<p>Die Ladeanzeige zeigt nur, dass Strom ankommt. Dieser Test vergleicht die Geräteliste vor und nach dem Einstecken. Lass alle anderen Geräte angeschlossen.</p>
+<div class="cols">
+<article>
+<h2>Verbindung prüfen</h2>
+<ol>
+<li>Kamera vom PC trennen und kurz warten.</li>
+<li>Im Startmenü <strong>Windows PowerShell</strong> öffnen. Den Befehl unten kopieren, einfügen und mit Enter starten.</li>
+<li>Auf <b>JETZT</b> im blauen oder schwarzen Fenster warten. Dann die eingeschaltete Kamera anschliessen. Der Test läuft etwa 30 Sekunden.</li>
+</ol>
+<div class="row"><button class="primary" id="copy">Testbefehl kopieren</button><span id="copied" role="status"></span></div>
+<details id="source"><summary>PowerShell-Befehl ansehen</summary><textarea id="code" readonly rows="11" aria-label="Testbefehl" spellcheck="false"></textarea>
+<p>Der Befehl liest Gerätedaten und zeigt Änderungen im Fenster. Er installiert keine Treiber und ändert keine Einstellungen.</p></details>
+</article>
+<article>
+<h2>Was steht im Fenster?</h2>
+<p>Wähle die passende Meldung aus.</p>
+<div class="choices" id="options">
+<button>Keine Änderung</button>
+<button>USB-Gerät oder Speicher</button>
+<button>Kamera oder Bildgerät</button>
+<button>Gerät mit auffälligem Status</button>
+<button>Abfrage fehlgeschlagen</button>
+</div>
+<p id="help" aria-live="polite">Die Ergebnisse bleiben in PowerShell. Diese Seite liest dein Terminal nicht aus.</p>
+</article>
+</div>
+<button id="next">Weiter zum Livebild →</button>
+</section>
+<section id="cam" hidden>
+<div class="eyebrow">KAMERATEST</div>
+<h1>Livebild prüfen</h1>
+<p>Erlaube den Kamerazugriff nach dem Start. Prüfe die gewählte Quelle, damit du nicht versehentlich die eingebaute Kamera testest.</p>
+<div class="stage" id="monitor">
+<video id="feed" muted playsinline autoplay></video>
+<div id="idle"><svg width="68" height="68" viewBox="0 0 68 68" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V5h15m30 0h15v15m0 28v15H49m-30 0H4V48"/><circle cx="34" cy="34" r="19"/><circle cx="34" cy="34" r="9"/></svg>Kamera ausgeschaltet</div>
+<div id="metrics" class="status">AUS</div>
+</div>
+<div class="row"><select id="devices" aria-label="Videoquelle"><option value="">Standardkamera</option></select>
+<button class="primary" id="start">Kamera starten</button><button id="stop" disabled>Stoppen</button></div>
+<p id="notice" role="status">Kein Mikrofonzugriff. Fotos und Videos werden nur auf deinem Gerät gespeichert.</p>
+<div class="row">
+<button disabled id="photo">Foto speichern</button>
+<button disabled id="rec">Video aufnehmen</button>
+<button disabled id="full">Vollbild</button>
+<a id="clip" hidden>Video speichern</a></div>
+<details><summary>Nur die eingebaute Webcam sichtbar?</summary><p>Prüfe am Gerät, ob ein Modus wie „Webcam“, „UVC“ oder „PC Camera“ verfügbar ist. Ein USB-Speichermodus allein liefert kein Livebild. Schliesse andere Kamera-Apps und starte die Vorschau erneut.</p></details>
+</section>
+<footer><span>CamCheck 1.0</span><span>Lokale Verarbeitung · Keine Uploads</span></footer>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const command = String.raw`& {
+  $ErrorActionPreference = 'Stop'
+  try {
+    $seen = @{}
+    foreach ($d in (Get-PnpDevice -PresentOnly)) {
+      $seen[$d.InstanceId] = $true
+    }
+    Write-Host 'JETZT Kamera anschliessen. Bitte 30 Sekunden warten.' -ForegroundColor Cyan
+    $until = (Get-Date).AddSeconds(30)
+    $found = 0
+    do {
+      Start-Sleep -Milliseconds 800
+      foreach ($d in (Get-PnpDevice -PresentOnly)) {
+        if ($seen.ContainsKey($d.InstanceId)) { continue }
+        if (($d.InstanceId -notmatch '^(USB|USBSTOR|SWD\\WPDBUSENUM)\\') -and ($d.Class -notin @('Camera','Image','WPD'))) { continue }
+        $seen[$d.InstanceId] = $true
+        $found++
+        $label = 'USB-Geraet oder Speicher'
+        if ($d.Class -in @('Camera','Image')) { $label = 'Kamera oder Bildgeraet' }
+        if ($d.Status -ne 'OK') { $label = 'Geraet mit auffaelligem Status' }
+        $hardware = [regex]::Match($d.InstanceId,'(?i)VID_[0-9a-f]{4}&PID_[0-9a-f]{4}').Value
+        Write-Host $label -ForegroundColor Yellow
+        Write-Host ('{0} | {1} | {2} | {3}' -f $d.FriendlyName,$d.Class,$d.Status,$hardware)
+      }
+    } while ((Get-Date) -lt $until)
+    if ($found -eq 0) { Write-Host 'Keine Aenderung' -ForegroundColor Yellow }
+    Write-Host 'Test beendet.'
+  } catch {
+    Write-Host ('Abfrage fehlgeschlagen: ' + $_.Exception.Message) -ForegroundColor Red
+  }
+}`;
+$('code').value=command;
+$('copy').onclick=async()=>{
+  try { await navigator.clipboard.writeText(command); $('copied').textContent='Kopiert ✓' }
+  catch { $('source').open=true; $('code').select(); $('copied').textContent='Jetzt Strg + C drücken' }
+};
+const tips=[
+ 'Windows hat kein neues passendes Gerät gemeldet. Probiere einen anderen USB-Port direkt am PC. Teste, sobald möglich, ein Kabel, mit dem eine Dateiübertragung nachweislich klappt. Der Test allein beweist keinen Kabeldefekt.',
+ 'Windows hat ein Gerät erkannt. Falls nur ein Laufwerk erscheint, prüfe im Kameramenü, ob es einen Webcam-Modus gibt. Wenn zusätzlich „Kamera“ erscheint, teste das Livebild.',
+ 'Wechsle zum Livebild, starte die Vorschau und prüfe den Gerätenamen. Auch ein Scanner kann als Bildgerät erscheinen.',
+ 'Öffne im Geräte-Manager die Eigenschaften des neuen Geräts und lies den Fehlercode. Tritt die Meldung nur kurz auf, warte die Einrichtung ab und wiederhole den Test.',
+ 'Starte Windows PowerShell direkt aus dem Startmenü. Falls die Abfrage weiterhin scheitert, öffne den Geräte-Manager und beobachte beim Einstecken die Bereiche Kameras und USB-Controller.'
+];
+const choices=Array.from($('options').children);
+choices.forEach((btn,i)=>btn.onclick=()=>{
+  choices.forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+  $('help').textContent=tips[i];
+});
+const feed=$('feed'), devices=$('devices'), say=t=>$('notice').textContent=t;
+let stream=null, busy=false, generation=0, recorder=null, timer, lastURL, scanID=0;
+function update(){
+  const on=!!stream;
+  $('start').disabled=busy||on;
+  $('stop').disabled=!on&&!busy;
+  devices.disabled=busy||!!recorder;
+  $('idle').hidden=on;
+  $('photo').disabled=!on;
+  $('full').disabled=!on||!document.fullscreenEnabled;
+  $('rec').disabled=!on||!window.MediaRecorder||!!recorder&&recorder.state!=='recording';
+  $('rec').classList.toggle('active',!!recorder);
+  if(!recorder) $('rec').textContent='Video aufnehmen';
+  if(!on) $('metrics').textContent=busy?'ZUGRIFF …':'AUS';
+}
+async function scan(){
+  const ticket=++scanID;
+  try{
+    const cams=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput'&&d.deviceId);
+    if(ticket!==scanID)return;
+    const selected=stream?.getVideoTracks()[0]?.getSettings().deviceId||devices.value;
+    devices.replaceChildren(new Option('Standardkamera',''));
+    cams.forEach((d,i)=>devices.add(new Option(d.label||'Kamera '+(i+1),d.deviceId)));
+    if(cams.some(d=>d.deviceId===selected))devices.value=selected;
+  }catch{}
+}
+function shutdown(){
+  generation++;busy=false;
+  if(recorder?.state==='recording') recorder.stop();
+  stream?.getTracks().forEach(t=>t.stop());
+  stream=null;feed.srcObject=null;update();
+}
+async function start(){
+  shutdown();
+  const ticket=generation, id=devices.value;
+  busy=true;update();say('Kamerazugriff im Browser erlauben …');
+  try{
+    if(!navigator.mediaDevices?.getUserMedia) throw new Error();
+    const video={width:{ideal:1920},height:{ideal:1080}};
+    if(id) video.deviceId={exact:id};
+    const local=await navigator.mediaDevices.getUserMedia({audio:false,video});
+    if(ticket!==generation){local.getTracks().forEach(t=>t.stop());return}
+    stream=local;feed.srcObject=local;
+    const track=local.getVideoTracks()[0];
+    track.onended=()=>{if(ticket===generation){shutdown();say('Verbindung beendet. Prüfe das Kabel und die Kamera.');scan()}};
+    await feed.play();
+    if(ticket!==generation)return;
+    const fps=track.getSettings().frameRate;
+    $('metrics').textContent='LIVE · '+feed.videoWidth+' × '+feed.videoHeight+(fps?' · '+Math.round(fps)+' FPS':'');
+    busy=false;update();scan();say('Aktive Quelle · '+(track.label||'Standardkamera')+' · ohne Ton');
+  }catch(e){
+    if(ticket!==generation)return;
+    shutdown();scan();
+    say(({NotAllowedError:'Zugriff abgelehnt. Prüfe die Kamerafreigabe im Browser und in den Windows-Datenschutzeinstellungen.',
+      NotFoundError:'Keine Webcam gefunden. Prüfe die USB-Verbindung und den Kameramodus.',
+      NotReadableError:'Kein Bild verfügbar. Schliesse andere Kamera-Apps und prüfe die Verbindung.',
+      OverconstrainedError:'Diese Kamera fehlt. Wähle eine andere Quelle.'})[e.name]||'Öffne die heruntergeladene HTML-Datei direkt in Edge oder Chrome und prüfe die Kamerafreigabe.');
+  }
+}
+$('start').onclick=start;
+$('stop').onclick=()=>{shutdown();say('Kamera ausgeschaltet.')};
+devices.onchange=()=>{if(stream)start()};
+$('full').onclick=()=>$('monitor').requestFullscreen().catch(()=>say('Vollbild ist nicht verfügbar.'));
+const filename=ext=>'CamCheck-'+new Date().toISOString().replace(/[:.]/g,'-')+'.'+ext;
+$('photo').onclick=()=>{
+  const canvas=document.createElement('canvas');
+  canvas.width=feed.videoWidth;canvas.height=feed.videoHeight;
+  canvas.getContext('2d').drawImage(feed,0,0);
+  canvas.toBlob(blob=>{
+    if(!blob)return say('Foto konnte nicht gespeichert werden.');
+    const link=document.createElement('a');link.download=filename('png');link.href=URL.createObjectURL(blob);
+    link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  });
+};
+$('rec').onclick=()=>{
+  if(recorder){if(recorder.state==='recording')recorder.stop();update();return}
+  try{
+    const parts=[],begin=Date.now(),r=new MediaRecorder(stream);
+    r.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
+    r.onerror=()=>say('Aufnahme abgebrochen. Prüfe den Kamerazugriff.');
+    r.onstop=()=>{
+      clearInterval(timer);recorder=null;update();
+      if(!parts.length)return say('Keine Videodaten empfangen.');
+      const type=parts[0].type||r.mimeType;
+      if(lastURL)URL.revokeObjectURL(lastURL);
+      lastURL=URL.createObjectURL(new Blob(parts,{type}));
+      $('clip').href=lastURL;$('clip').download=filename(type.includes('mp4')?'mp4':'webm');
+      $('clip').hidden=false;say('Video bereit. Vor einer weiteren Aufnahme oder dem Schliessen bitte speichern.');
+    };
+    r.start(1000);recorder=r;$('clip').hidden=true;update();
+    $('rec').textContent='● Stopp · 0 s';
+    say('Aufnahme ohne Ton. Stoppt automatisch nach 60 Sekunden.');
+    timer=setInterval(()=>{
+      const seconds=Math.floor((Date.now()-begin)/1000);
+      $('rec').textContent='● Stopp · '+seconds+' s';
+      if(seconds>=60&&r.state==='recording')r.stop();
+    },250);
+  }catch{say('Videoaufnahme wird mit dieser Kamera oder diesem Browser nicht unterstützt.')}
+};
+function page(live){
+  if(!live){shutdown();say('Kamera ausgeschaltet.')}
+  else scan();
+  $('usb').hidden=live;$('cam').hidden=!live;
+  $('usbTab').setAttribute('aria-pressed',String(!live));$('camTab').setAttribute('aria-pressed',String(live));
+  window.scrollTo(0,0);
+}
+$('usbTab').onclick=()=>page(false);
+$('next').onclick=$('camTab').onclick=()=>page(true);
+navigator.mediaDevices?.addEventListener('devicechange',()=>{if(!$('cam').hidden)scan()});
+window.addEventListener('pagehide',shutdown);
+update();
+</script>
+</html>
